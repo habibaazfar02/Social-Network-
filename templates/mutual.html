@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Mutual Friends - SocialGraph{% endblock %}
+
+{% block page_title %}Find Mutual Friends{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-handshake"></i> Mutual Friends Finder</h3>
+        </div>
+        <div class="card-body">
+            <form id="mutualFriendsForm" onsubmit="handleMutualFriends(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First User</label>
+                        <select id="user1Id" required>
+                            <option value="">Select User 1</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Second User</label>
+                        <select id="user2Id" required>
+                            <option value="">Select User 2</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-search"></i> Find Mutual Friends
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div id="mutualResults" class="results-container" style="display: none;">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-users"></i> Mutual Friends Result</h3>
+            </div>
+            <div class="card-body">
+                <div id="mutualFriendsList" class="mutual-friends-list"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', loadUsersForSelection);
+
+async function loadUsersForSelection() {
+    try {
+        const response = await fetch('/users');
+        const data = await response.json();
+        
+        if (data.success) {
+            const options = data.users.map(u => 
+                `<option value="${u.userId}">${u.name} (${u.userId})</option>`
+            ).join('');
+            
+            document.getElementById('user1Id').innerHTML += options;
+            document.getElementById('user2Id').innerHTML += options;
+        }
+    } catch (error) {
+        showToast('Error loading users', 'error');
+    }
+}
+
+async function handleMutualFriends(event) {
+    event.preventDefault();
+    
+    const user1Id = document.getElementById('user1Id').value;
+    const user2Id = document.getElementById('user2Id').value;
+    
+    try {
+        showLoading();
+        const response = await fetch(`/mutual-friends?user1Id=${user1Id}&user2Id=${user2Id}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            displayMutualFriends(data);
+        } else {
+            showToast(data.message, 'error');
+        }
+    } catch (error) {
+        showToast('Error finding mutual friends', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function displayMutualFriends(data) {
+    const container = document.getElementById('mutualResults');
+    const list = document.getElementById('mutualFriendsList');
+    
+    container.style.display = 'block';
+    
+    if (data.mutualFriends.length === 0) {
+        list.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-user-slash"></i>
+                <p>No mutual friends found between these users</p>
+            </div>
+        `;
+    } else {
+        list.innerHTML = `
+            <div class="result-info">
+                <p>Found <strong>${data.mutualFriends.length}</strong> mutual friend(s) between 
+                <strong>${data.user1Id}</strong> and <strong>${data.user2Id}</strong></p>
+            </div>
+            <div class="friends-grid">
+                ${data.mutualFriends.map(friend => `
+                    <div class="friend-item">
+                        <div class="friend-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="friend-info">
+                            <h4>${friend}</h4>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+}
+</script>
+{% endblock %}

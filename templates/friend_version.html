@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}ConnectHub - Social Graph{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='friend_style.css') }}">
+{% endblock %}
+
+{% block content %}
+<main class="friend-shell">
+    <section id="authScreen" class="friend-auth">
+        <div class="friend-auth-card">
+            <p class="eyebrow">Graph ADT Mini Project</p>
+            <h1>ConnectHub</h1>
+            <p class="friend-lead">
+                Sign in to explore friend requests, recommendations, mutual friends, and profile
+                tools. Admin has a separate control room for the complete network graph.
+            </p>
+            <div class="feature-strip">
+                <span>Signup</span>
+                <span>Login</span>
+                <span>Requests</span>
+                <span>Graph</span>
+            </div>
+        </div>
+
+        <aside class="friend-auth-panel">
+            <div class="segmented">
+                <button id="showLogin" class="active" type="button">Login</button>
+                <button id="showSignup" type="button">Signup</button>
+            </div>
+
+            <form id="loginForm" class="form-stack auth-form">
+                <h2>Enter Account</h2>
+                <label>User ID<input name="userId" type="text" placeholder="U001" required></label>
+                <label>Password<input name="password" type="password" placeholder="12345"></label>
+                <button class="button primary" type="submit">Login</button>
+                <p class="helper">User: <strong>U001 / 12345</strong>. Admin: <strong>admin / admin123</strong>.</p>
+            </form>
+
+            <form id="signupForm" class="form-stack auth-form hidden">
+                <h2>New Member</h2>
+                <label>User ID<input name="userId" type="text" placeholder="U020" required></label>
+                <label>Name<input name="name" type="text" placeholder="Maham Noor" required></label>
+                <label>Email<input name="email" type="email" placeholder="maham@example.com"></label>
+                <label>Password<input name="password" type="password" placeholder="Create password"></label>
+                <label>Profile Picture URL<input name="profile_picture" type="url" placeholder="Optional image URL"></label>
+                <button class="button primary" type="submit">Create Account</button>
+            </form>
+        </aside>
+    </section>
+
+    <section id="mainApp" class="friend-app hidden">
+        <aside class="friend-sidebar">
+            <div class="brand-block">
+                <div class="brand-mark">CH</div>
+                <div>
+                    <strong>ConnectHub</strong>
+                    <span>Social Graph</span>
+                </div>
+            </div>
+
+            <nav class="friend-nav" aria-label="Project sections">
+                <button class="tab-button active admin-only" data-view="dashboardView" type="button">Admin Control</button>
+                <button class="tab-button user-only" data-view="userHomeView" type="button">My Space</button>
+                <button class="tab-button" data-view="profileView" type="button">Profile</button>
+                <button class="tab-button" data-view="requestsView" type="button">Friend Requests</button>
+                <button class="tab-button" data-view="recommendView" type="button">Suggestions</button>
+                <button class="tab-button" data-view="mutualView" type="button">Mutuals</button>
+                <button class="tab-button admin-only" data-view="graphView" type="button">Graph Lab</button>
+            </nav>
+        </aside>
+
+        <section class="friend-main">
+            <header class="friend-topbar">
+                <div>
+                    <p class="eyebrow">Friend Recommendation System</p>
+                    <h1>Network Workspace</h1>
+                </div>
+                <div class="account-pill">
+                    <img id="topAvatar" alt="" class="mini-avatar">
+                    <div>
+                        <strong id="topName">User</strong>
+                        <span id="topId">-</span>
+                    </div>
+                    <button id="logoutButton" class="button secondary small" type="button">Logout</button>
+                </div>
+            </header>
+
+            <section id="dashboardView" class="app-view active admin-only">
+                <div class="stats-grid">
+                    <article class="stat-card"><span>Members</span><strong id="totalUsers">0</strong></article>
+                    <article class="stat-card"><span>Connections</span><strong id="totalFriendships">0</strong></article>
+                    <article class="stat-card"><span>Avg Degree</span><strong id="averageDegree">0</strong></article>
+                    <article class="stat-card"><span>Top Node</span><strong id="mostConnected">-</strong></article>
+                </div>
+
+                <section class="workspace-grid">
+                    <article class="panel">
+                        <div class="panel-heading"><div><p class="section-kicker">Admin Tool</p><h2>Add Member</h2></div></div>
+                        <form id="addUserForm" class="form-stack">
+                            <label>User ID<input name="userId" type="text" placeholder="U021" required></label>
+                            <label>Name<input name="name" type="text" placeholder="New Member" required></label>
+                            <label>Email<input name="email" type="email" placeholder="member@example.com"></label>
+                            <button class="button primary" type="submit">Add Member</button>
+                        </form>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-heading"><div><p class="section-kicker">Graph Edge</p><h2>Create Friendship</h2></div></div>
+                        <form id="addFriendForm" class="form-stack">
+                            <label>First Member<select id="friendUserOne" required></select></label>
+                            <label>Second Member<select id="friendUserTwo" required></select></label>
+                            <button class="button primary" type="submit">Link Members</button>
+                        </form>
+                    </article>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-heading wrap">
+                        <div><p class="section-kicker">Admin Directory</p><h2>Complete Adjacency List</h2></div>
+                        <div class="toolbar">
+                            <input id="searchUsers" class="search-input" type="search" placeholder="Search members">
+                            <select id="sortUsers">
+                                <option value="name">Sort by name</option>
+                                <option value="friends">Sort by links</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="usersGrid" class="users-grid"></div>
+                </section>
+            </section>
+
+            <section id="userHomeView" class="app-view user-only">
+                <section class="workspace-grid">
+                    <article class="panel focus-panel">
+                        <div class="panel-heading"><div><p class="section-kicker">My Space</p><h2 id="homeWelcome">Welcome</h2></div></div>
+                        <div id="myFriendsList" class="result-box"></div>
+                    </article>
+                    <article class="panel">
+                        <div class="panel-heading"><div><p class="section-kicker">Actions</p><h2>Start Here</h2></div></div>
+                        <div class="quick-actions">
+                            <button class="button primary" data-view="requestsView" type="button">Send Request</button>
+                            <button class="button secondary" data-view="recommendView" type="button">View Suggestions</button>
+                            <button class="button secondary" data-view="mutualView" type="button">Check Mutuals</button>
+                        </div>
+                    </article>
+                </section>
+            </section>
+
+            <section id="profileView" class="app-view">
+                <article class="panel profile-panel">
+                    <div class="profile-card">
+                        <img id="profileAvatar" alt="" class="profile-avatar">
+                        <div>
+                            <p class="section-kicker">Account Card</p>
+                            <h2 id="profileName">Profile</h2>
+                            <p id="profileMeta" class="muted"></p>
+                        </div>
+                    </div>
+                    <form id="profileForm" class="form-stack">
+                        <label>Name<input id="profileNameInput" name="name" type="text"></label>
+                        <label>Email<input id="profileEmailInput" name="email" type="email"></label>
+                        <label>New Password<input name="password" type="password" placeholder="Leave blank to keep old password"></label>
+                        <label>Profile Picture URL<input id="profilePictureInput" name="profile_picture" type="url"></label>
+                        <button class="button primary" type="submit">Save Profile</button>
+                    </form>
+                </article>
+            </section>
+
+            <section id="requestsView" class="app-view">
+                <section class="workspace-grid">
+                    <article class="panel">
+                        <div class="panel-heading"><div><p class="section-kicker">Connect</p><h2>Send Friend Request</h2></div></div>
+                        <form id="requestForm" class="form-stack">
+                            <label id="requestFromGroup" class="admin-only">From<select id="requestFrom" required></select></label>
+                            <p id="requestFromText" class="user-only helper"></p>
+                            <label>To<select id="requestTo" required></select></label>
+                            <button class="button primary" type="submit">Send Request</button>
+                        </form>
+                    </article>
+                    <article class="panel">
+                        <div class="panel-heading"><div><p class="section-kicker">Inbox</p><h2>Pending Requests</h2></div></div>
+                        <div id="requestList" class="result-box"></div>
+                    </article>
+                </section>
+            </section>
+
+            <section id="recommendView" class="app-view">
+                <article class="panel">
+                    <div class="panel-heading"><div><p class="section-kicker">Friends of Friends</p><h2>Suggested Connections</h2></div></div>
+                    <form id="recommendForm" class="form-stack compact-form">
+                        <label id="recommendUserGroup">Select Member<select id="recommendUser" required></select></label>
+                        <button class="button primary" type="submit">Find Suggestions</button>
+                    </form>
+                    <div id="recommendResult" class="result-box"></div>
+                </article>
+            </section>
+
+            <section id="mutualView" class="app-view">
+                <article class="panel">
+                    <div class="panel-heading"><div><p class="section-kicker">Common Friends</p><h2>Mutual Friend Finder</h2></div></div>
+                    <form id="mutualForm" class="form-stack compact-form">
+                        <label id="mutualUserOneGroup">First Member<select id="mutualUserOne" required></select></label>
+                        <label>Second Member<select id="mutualUserTwo" required></select></label>
+                        <button class="button primary" type="submit">Find Mutuals</button>
+                    </form>
+                    <div id="mutualResult" class="result-box"></div>
+                </article>
+            </section>
+
+            <section id="graphView" class="app-view">
+                <section class="panel">
+                    <div class="panel-heading wrap">
+                        <div><p class="section-kicker">Admin Graph Lab</p><h2>Network Visualization</h2></div>
+                        <div class="toolbar">
+                            <select id="pathFrom"></select>
+                            <select id="pathTo"></select>
+                            <button id="findPathButton" class="button secondary" type="button">Shortest Path</button>
+                        </div>
+                    </div>
+                    <div class="graph-layout">
+                        <svg id="graphSvg" class="graph-svg" role="img" aria-label="Social network graph"></svg>
+                        <aside class="graph-side">
+                            <h3>Selected Node</h3>
+                            <div id="selectedUser" class="selected-user muted">Choose a graph node.</div>
+                            <h3>Shortest Path</h3>
+                            <div id="pathResult" class="path-list muted">Pick two nodes and find a route.</div>
+                        </aside>
+                    </div>
+                </section>
+            </section>
+        </section>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

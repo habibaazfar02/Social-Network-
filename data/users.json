@@ -1,0 +1,55 @@
+{
+    "users": [
+        {
+            "user_id": "001",
+            "name": "Habiba",
+            "email": "habiba@gmail.com",
+            "password": "1234",
+            "profile_picture": "default.png",
+            "friends": [
+                "003",
+                "002"
+            ]
+        },
+        {
+            "user_id": "002",
+            "name": "Hadi",
+            "email": "hadi@gmail.com",
+            "password": "1234",
+            "profile_picture": "default.png",
+            "friends": [
+                "001",
+                "003"
+            ]
+        },
+        {
+            "user_id": "003",
+            "name": "Hamza",
+            "email": "hamza@gmail.com",
+            "password": "1234",
+            "profile_picture": "default.png",
+            "friends": [
+                "001",
+                "002"
+            ]
+        },
+        {
+            "user_id": "004",
+            "name": "Hassan",
+            "email": "hassan@gmail.com",
+            "password": "1234",
+            "profile_picture": "default.png",
+            "friends": []
+        },
+        {
+            "user_id": "005",
+            "name": "azhar",
+            "email": "xsfsdfgs@gmail.com",
+            "password": "12345",
+            "profile_picture": "default.png",
+            "friends": [
+                "002"
+            ]
+        }
+    ]
+}

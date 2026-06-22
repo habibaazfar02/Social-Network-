@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Network Graph - SocialGraph{% endblock %}
+
+{% block page_title %}Interactive Network Graph{% endblock %}
+
+{% block content %}
+<div class="graph-controls">
+    <div class="control-group">
+        <button class="btn btn-secondary" onclick="resetGraph()">
+            <i class="fas fa-compress-arrows-alt"></i> Reset View
+        </button>
+        <button class="btn btn-secondary" onclick="togglePhysics()">
+            <i class="fas fa-atom"></i> Toggle Physics
+        </button>
+        <button class="btn btn-primary" onclick="loadGraph()">
+            <i class="fas fa-sync"></i> Refresh
+        </button>
+    </div>
+    
+    <div class="control-group">
+        <div class="form-group-inline">
+            <label>From:</label>
+            <select id="pathFrom"></select>
+        </div>
+        <div class="form-group-inline">
+            <label>To:</label>
+            <select id="pathTo"></select>
+        </div>
+        <button class="btn btn-primary" onclick="findShortestPath()">
+            <i class="fas fa-route"></i> Find Path
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div id="graphContainer" class="graph-container"></div>
+    </div>
+</div>
+
+<div id="pathResult" class="path-result" style="display: none;">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-route"></i> Shortest Path</h3>
+        </div>
+        <div class="card-body">
+            <div id="pathVisualization" class="path-visualization"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let network = null;
+let allNodes = [];
+let allEdges = [];
+
+document.addEventListener('DOMContentLoaded', loadGraph);
+
+async function loadGraph() {
+    try {
+        showLoading();
+        const [graphResponse, usersResponse] = await Promise.all([
+            fetch('/graph'),
+            fetch('/users')
+        ]);
+        
+        const graphData = await graphResponse.json();
+        const usersData = await usersResponse.json();
+        
+        if (graphData.success && usersData.success) {
+            allNodes = graphData.nodes;
+            allEdges = graphData.edges;
+            
+            populateUserSelects(usersData.users);
+            renderGraph(graphData);
+        }
+    } catch (error) {
+        showToast('Error loading graph', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function populateUserSelects(users) {
+    const pathFrom = document.getElementById('pathFrom');
+    const pathTo = document.getElementById('pathTo');
+    
+    const options = users.map(u => 
+        `<option value="${u.userId}">${u.name} (${u.userId})</option>`
+    ).join('');
+    
+    pathFrom.innerHTML = '<option value="">Select user</option>' + options;
+    pathTo.innerHTML = '<option value="">Select user</option>' + options;
+}
+
+function renderGraph(data) {
+    const container = document.getElementById('graphContainer');
+    container.innerHTML = '';
+    
+    const nodes = new vis.DataSet(data.nodes.map(n => ({
+        id: n.id,
+        label: n.name,
+        title: n.id,
+        color: {
+            background: '#6366f1',
+            border: '#4f46e5',
+            highlight: {
+                background: '#8b5cf6',
+                border: '#7c3aed'
+            }
+        },
+        font: {
+            color: '#ffffff',
+            size: 14
+        },
+        shadow: true
+    })));
+    
+    const edges = new vis.DataSet(data.edges.map(e => ({
+        from: e.source,
+        to: e.target,
+        color: {
+            color: '#94a3b8',
+            highlight: '#6366f1'
+        },
+        width: 2,
+        smooth: {
+            type: 'continuous'
+        }
+    })));
+    
+    const options = {
+        physics: {
+            stabilization: false,
+            barnesHut: {
+                gravitationalConstant: -80000,
+                springConstant: 0.001,
+                springLength: 200
+            }
+        },
+        interaction: {
+            hover: true,
+            tooltipDelay: 200,
+            hideEdgesOnDrag: true
+        },
+        nodes: {
+            shape: 'dot',
+            size: 25,
+            borderWidth: 2
+        },
+        edges: {
+            width: 2
+        }
+    };
+    
+    if (network) {
+        network.destroy();
+    }
+    
+    network = new vis.Network(container, { nodes, edges }, options);
+    
+    // Add click event
+    network.on("click", function(params) {
+        if (params.nodes.length > 0) {
+            const nodeId = params.nodes[0];
+            showNodeInfo(nodeId);
+        }
+    });
+}
+
+async function findShortestPath() {
+    const fromId = document.getElementById('pathFrom').value;
+    const toId = document.getElementById('pathTo').value;
+    
+    if (!fromId || !toId) {
+        showToast('Please select both users', 'error');
+        return;
+    }
+    
+    try {
+        showLoading();
+        const response = await fetch(`/shortest-path?fromId=${fromId}&toId=${toId}`);
+        const data = await response.json();
+        
+        if (data.success && data.path.length > 0) {
+            displayPath(data);
+            highlightPath(data.path);
+        } else {
+            showToast('No path found between these users', 'error');
+        }
+    } catch (error) {
+        showToast('Error finding path', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function displayPath(data) {
+    const container = document.getElementById('pathResult');
+    const visualization = document.getElementById('pathVisualization');
+    
+    container.style.display = 'block';
+    
+    visualization.innerHTML = `
+        <div class="path-info">
+            <p>Path from <strong>${data.fromId}</strong> to <strong>${data.toId}</strong></p>
+            <p>Distance: <strong>${data.path.length - 1}</strong> connection(s)</p>
+        </div>
+        <div class="path-nodes">
+            ${data.path.map((node, index) => `
+                <div class="path-node-item">
+                    <div class="node-number">${index + 1}</div>
+                    <div class="node-name">${node}</div>
+                    ${index < data.path.length - 1 ? '<i class="fas fa-arrow-right"></i>' : ''}
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+function highlightPath(path) {
+    // Highlight nodes in the path
+    const updatedNodes = allNodes.map(node => ({
+        ...node,
+        color: path.includes(node.id) ? '#10b981' : '#6366f1'
+    }));
+    
+    network.setData({
+        nodes: new vis.DataSet(updatedNodes.map(n => ({
+            ...n,
+            color: {
+                background: n.color,
+                border: n.color === '#10b981' ? '#059669' : '#4f46e5'
+            }
+        }))),
+        edges: new vis.DataSet(allEdges.map(e => ({
+            from: e.source,
+            to: e.target,
+            color: {
+                color: path.includes(e.source) && path.includes(e.target) ? '#10b981' : '#94a3b8'
+            }
+        })))
+    });
+}
+
+function resetGraph() {
+    if (network) {
+        network.fit();
+        network.moveTo({ scale: 1 });
+    }
+}
+
+function togglePhysics() {
+    if (network) {
+        const physicsEnabled = network.isPhysicsEnabled();
+        if (physicsEnabled) {
+            network.setOptions({ physics: false });
+        } else {
+            network.setOptions({ physics: true });
+        }
+    }
+}
+
+function showNodeInfo(nodeId) {
+    showToast(`Selected: ${nodeId}`, 'info');
+}
+</script>
+{% endblock %}

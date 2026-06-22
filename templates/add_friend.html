@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Add Friendship - SocialGraph{% endblock %}
+
+{% block page_title %}Add Friendship{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-user-plus"></i> Create New Friendship</h3>
+        </div>
+        <div class="card-body">
+            <form id="addFriendshipForm" onsubmit="handleAddFriendship(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>User 1</label>
+                        <select id="user1Id" required>
+                            <option value="">Select User 1</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>User 2</label>
+                        <select id="user2Id" required>
+                            <option value="">Select User 2</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-plus"></i> Add Friendship
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="info-card">
+        <div class="info-icon">
+            <i class="fas fa-info-circle"></i>
+        </div>
+        <div class="info-content">
+            <h4>How it works</h4>
+            <p>Select two users from the dropdown menus above to create a friendship connection between them. This will establish a bidirectional relationship in the social network graph.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', loadUsersForSelection);
+
+async function loadUsersForSelection() {
+    try {
+        const response = await fetch('/users');
+        const data = await response.json();
+        
+        if (data.success) {
+            const user1Select = document.getElementById('user1Id');
+            const user2Select = document.getElementById('user2Id');
+            
+            const options = data.users.map(u => 
+                `<option value="${u.userId}">${u.name} (${u.userId})</option>`
+            ).join('');
+            
+            user1Select.innerHTML += options;
+            user2Select.innerHTML += options;
+        }
+    } catch (error) {
+        showToast('Error loading users', 'error');
+    }
+}
+
+async function handleAddFriendship(event) {
+    event.preventDefault();
+    
+    const user1Id = document.getElementById('user1Id').value;
+    const user2Id = document.getElementById('user2Id').value;
+    
+    if (user1Id === user2Id) {
+        showToast('Cannot add friendship with yourself', 'error');
+        return;
+    }
+    
+    try {
+        showLoading();
+        const response = await fetch('/friendship', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user1Id, user2Id })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Friendship added successfully!', 'success');
+            document.getElementById('addFriendshipForm').reset();
+        } else {
+            showToast(data.message, 'error');
+        }
+    } catch (error) {
+        showToast('Error adding friendship', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+</script>
+{% endblock %}

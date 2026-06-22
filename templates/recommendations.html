@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Friend Recommendations - SocialGraph{% endblock %}
+
+{% block page_title %}Friend Recommendations{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-lightbulb"></i> Get Friend Recommendations</h3>
+        </div>
+        <div class="card-body">
+            <form id="recommendationsForm" onsubmit="handleRecommendations(event)">
+                <div class="form-group">
+                    <label>Select User</label>
+                    <select id="userId" required>
+                        <option value="">Choose a user to get recommendations</option>
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-magic"></i> Get Recommendations
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div id="recommendationResults" class="results-container" style="display: none;">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-star"></i> Recommended Friends</h3>
+            </div>
+            <div class="card-body">
+                <div id="recommendationsList" class="recommendations-list"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', loadUsers);
+
+async function loadUsers() {
+    try {
+        const response = await fetch('/users');
+        const data = await response.json();
+        
+        if (data.success) {
+            const select = document.getElementById('userId');
+            select.innerHTML += data.users.map(u => 
+                `<option value="${u.userId}">${u.name} (${u.userId}) - ${u.friendCount} friends</option>`
+            ).join('');
+        }
+    } catch (error) {
+        showToast('Error loading users', 'error');
+    }
+}
+
+async function handleRecommendations(event) {
+    event.preventDefault();
+    
+    const userId = document.getElementById('userId').value;
+    
+    try {
+        showLoading();
+        const response = await fetch(`/users/${userId}/recommendations`);
+        const data = await response.json();
+        
+        if (data.success) {
+            displayRecommendations(data, userId);
+        } else {
+            showToast(data.message, 'error');
+        }
+    } catch (error) {
+        showToast('Error getting recommendations', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function displayRecommendations(data, userId) {
+    const container = document.getElementById('recommendationResults');
+    const list = document.getElementById('recommendationsList');
+    
+    container.style.display = 'block';
+    
+    if (data.recommendations.length === 0) {
+        list.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-lightbulb"></i>
+                <p>No friend recommendations available for this user</p>
+                <small>This could mean they're already connected to everyone in their friends' networks</small>
+            </div>
+        `;
+    } else {
+        list.innerHTML = `
+            <div class="result-info">
+                <p>Top recommendations for <strong>${userId}</strong> based on mutual connections</p>
+            </div>
+            <div class="recommendations-grid">
+                ${data.recommendations.map((rec, index) => `
+                    <div class="recommendation-card" style="animation-delay: ${index * 0.1}s">
+                        <div class="rec-rank">#${index + 1}</div>
+                        <div class="rec-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="rec-info">
+                            <h4>${rec}</h4>
+                            <p>High compatibility match</p>
+                        </div>
+                        <button class="btn btn-sm btn-primary" onclick="connectUsers('${userId}', '${rec}')">
+                            <i class="fas fa-user-plus"></i> Connect
+                        </button>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+}
+
+async function connectUsers(user1Id, user2Id) {
+    try {
+        showLoading();
+        const response = await fetch('/friendship', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user1Id, user2Id })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast(`Connected ${user1Id} with ${user2Id}!`, 'success');
+        } else {
+            showToast(data.message, 'error');
+        }
+    } catch (error) {
+        showToast('Error creating connection', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+</script>
+{% endblock %}
